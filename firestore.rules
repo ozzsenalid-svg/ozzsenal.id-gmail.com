@@ -1,0 +1,381 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'ozzsenal.id@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchQuiz(data, userId, matchId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'opponentName', 'matchTitle', 'competition',
+          'venue', 'kickoffIso', 'autoSyncH2', 'lastGoogleSyncAt',
+          'status', 'predictionsClosed', 'officialWinner', 'officialArsenalScore', 'officialOpponentScore',
+          'officialFirstGoalscorer', 'bonusMode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'opponentName', 'matchTitle', 'competition',
+          'venue', 'kickoffIso', 'autoSyncH2', 'lastGoogleSyncAt',
+          'status', 'predictionsClosed', 'officialWinner', 'officialArsenalScore', 'officialOpponentScore',
+          'officialFirstGoalscorer', 'bonusMode', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == matchId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 60
+        && data.matchTitle is string && data.matchTitle.size() >= 1 && data.matchTitle.size() <= 100
+        && data.competition is string && data.competition.size() <= 80
+        && data.venue is string && data.venue.size() <= 100
+        && data.kickoffIso is string && data.kickoffIso.size() <= 40
+        && data.autoSyncH2 is bool
+        && data.lastGoogleSyncAt is string && data.lastGoogleSyncAt.size() <= 40
+        && data.status in ['open', 'finished']
+        && data.predictionsClosed is bool
+        && data.officialWinner in ['', 'Arsenal', 'Seri', 'Lawan']
+        && data.officialArsenalScore is int && data.officialArsenalScore >= 0 && data.officialArsenalScore <= 20
+        && data.officialOpponentScore is int && data.officialOpponentScore >= 0 && data.officialOpponentScore <= 20
+        && data.officialFirstGoalscorer is string && data.officialFirstGoalscorer.size() <= 80
+        && data.bonusMode in ['per_correct', 'per_category']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedQuiz(data, quizId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'opponentName', 'matchTitle', 'competition',
+          'venue', 'kickoffIso', 'autoSyncH2', 'lastGoogleSyncAt',
+          'status', 'predictionsClosed', 'officialWinner', 'officialArsenalScore', 'officialOpponentScore',
+          'officialFirstGoalscorer', 'bonusMode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'opponentName', 'matchTitle', 'competition',
+          'venue', 'kickoffIso', 'autoSyncH2', 'lastGoogleSyncAt',
+          'status', 'predictionsClosed', 'officialWinner', 'officialArsenalScore', 'officialOpponentScore',
+          'officialFirstGoalscorer', 'bonusMode', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == quizId && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 60
+        && data.matchTitle is string && data.matchTitle.size() >= 1 && data.matchTitle.size() <= 100
+        && data.competition is string && data.competition.size() <= 80
+        && data.venue is string && data.venue.size() <= 100
+        && data.kickoffIso is string && data.kickoffIso.size() <= 40
+        && data.autoSyncH2 is bool
+        && data.lastGoogleSyncAt is string && data.lastGoogleSyncAt.size() <= 40
+        && data.status in ['open', 'finished']
+        && data.predictionsClosed is bool
+        && data.officialWinner in ['', 'Arsenal', 'Seri', 'Lawan']
+        && data.officialArsenalScore is int && data.officialArsenalScore >= 0 && data.officialArsenalScore <= 20
+        && data.officialOpponentScore is int && data.officialOpponentScore >= 0 && data.officialOpponentScore <= 20
+        && data.officialFirstGoalscorer is string && data.officialFirstGoalscorer.size() <= 80
+        && data.bonusMode in ['per_correct', 'per_category']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPredictionEntry(data, userId, matchId, predictionId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'matchId', 'accountName', 'whatsappNumber',
+          'predictedWinner', 'predictedArsenalScore', 'predictedOpponentScore',
+          'predictedGoalscorer', 'isSpecialCustomer', 'hasExtraChecklist', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'matchId', 'accountName', 'whatsappNumber',
+          'predictedWinner', 'predictedArsenalScore', 'predictedOpponentScore',
+          'predictedGoalscorer', 'isSpecialCustomer', 'hasExtraChecklist', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == predictionId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.matchId is string && data.matchId == matchId && isValidId(data.matchId)
+        && data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 80
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 6 && data.whatsappNumber.size() <= 25
+        && data.whatsappNumber.matches('^[0-9+\\-\\s()]+$')
+        && data.predictedWinner in ['Arsenal', 'Seri', 'Lawan']
+        && data.predictedArsenalScore is int && data.predictedArsenalScore >= 0 && data.predictedArsenalScore <= 20
+        && data.predictedOpponentScore is int && data.predictedOpponentScore >= 0 && data.predictedOpponentScore <= 20
+        && data.predictedGoalscorer is string && data.predictedGoalscorer.size() >= 1 && data.predictedGoalscorer.size() <= 80
+        && data.isSpecialCustomer is bool
+        && data.hasExtraChecklist is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicEntry(data, quizId, entryId) {
+      return data.keys().hasAll([
+          'id', 'quizId', 'submitterUid', 'accountName',
+          'predictedWinner', 'predictedArsenalScore', 'predictedOpponentScore',
+          'predictedGoalscorer', 'isSpecialCustomer', 'hasExtraChecklist', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'quizId', 'submitterUid', 'accountName',
+          'predictedWinner', 'predictedArsenalScore', 'predictedOpponentScore',
+          'predictedGoalscorer', 'isSpecialCustomer', 'hasExtraChecklist', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == entryId && isValidId(data.id)
+        && data.quizId is string && data.quizId == quizId && isValidId(data.quizId)
+        && data.submitterUid is string && isValidId(data.submitterUid)
+        && data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 80
+        && data.predictedWinner in ['Arsenal', 'Seri', 'Lawan']
+        && data.predictedArsenalScore is int && data.predictedArsenalScore >= 0 && data.predictedArsenalScore <= 20
+        && data.predictedOpponentScore is int && data.predictedOpponentScore >= 0 && data.predictedOpponentScore <= 20
+        && data.predictedGoalscorer is string && data.predictedGoalscorer.size() >= 1 && data.predictedGoalscorer.size() <= 80
+        && data.isSpecialCustomer is bool
+        && data.hasExtraChecklist is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateContact(data, quizId, entryId) {
+      return data.keys().hasAll([
+          'id', 'quizId', 'submitterUid', 'whatsappNumber', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'quizId', 'submitterUid', 'whatsappNumber', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == entryId && isValidId(data.id)
+        && data.quizId is string && data.quizId == quizId && isValidId(data.quizId)
+        && data.submitterUid is string && isValidId(data.submitterUid)
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 6 && data.whatsappNumber.size() <= 25
+        && data.whatsappNumber.matches('^[0-9+\\-\\s()]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Shared Multi-Device Quiz & Leaderboard (PII strictly split into contacts subcollection)
+    match /quizzes/{quizId} {
+      allow get: if isValidId(quizId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.id == 'current';
+      allow create: if isValidId(quizId)
+        && isAdmin()
+        && isValidSharedQuiz(incoming(), quizId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quizId)
+        && isAdmin()
+        && isValidSharedQuiz(incoming(), quizId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(quizId) && isAdmin();
+
+      match /publicEntries/{entryId} {
+        allow get: if isValidId(quizId) && isValidId(entryId) && isSignedIn();
+        allow list: if isValidId(quizId) && isSignedIn() && resource.data.quizId == quizId;
+        allow create: if isValidId(quizId) && isValidId(entryId)
+          && isSignedIn()
+          && isValidPublicEntry(incoming(), quizId, entryId)
+          && incoming().submitterUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/quizzes/$(quizId))
+          && (
+            isAdmin() || (
+              incoming().isSpecialCustomer == false
+              && incoming().hasExtraChecklist == false
+              && get(/databases/$(database)/documents/quizzes/$(quizId)).data.status == 'open'
+              && get(/databases/$(database)/documents/quizzes/$(quizId)).data.predictionsClosed == false
+            )
+          )
+          && existsAfter(/databases/$(database)/documents/quizzes/$(quizId)/contacts/$(entryId));
+        allow update: if isValidId(quizId) && isValidId(entryId)
+          && isValidPublicEntry(incoming(), quizId, entryId)
+          && incoming().id == existing().id
+          && incoming().quizId == existing().quizId
+          && incoming().submitterUid == existing().submitterUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() || (
+              isSignedIn()
+              && existing().submitterUid == request.auth.uid
+              && get(/databases/$(database)/documents/quizzes/$(quizId)).data.status == 'open'
+              && get(/databases/$(database)/documents/quizzes/$(quizId)).data.predictionsClosed == false
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'accountName', 'predictedWinner', 'predictedArsenalScore',
+                'predictedOpponentScore', 'predictedGoalscorer', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(quizId) && isValidId(entryId) && isAdmin();
+      }
+
+      match /contacts/{entryId} {
+        allow get: if isValidId(quizId) && isValidId(entryId)
+          && (isAdmin() || (isSignedIn() && existing().submitterUid == request.auth.uid));
+        allow list: if isValidId(quizId) && (
+          isAdmin() || (isSignedIn() && resource.data.submitterUid == request.auth.uid)
+        );
+        allow create: if isValidId(quizId) && isValidId(entryId)
+          && isSignedIn()
+          && isValidPrivateContact(incoming(), quizId, entryId)
+          && incoming().submitterUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/quizzes/$(quizId)/publicEntries/$(entryId));
+        allow update: if isValidId(quizId) && isValidId(entryId)
+          && isValidPrivateContact(incoming(), quizId, entryId)
+          && incoming().id == existing().id
+          && incoming().quizId == existing().quizId
+          && incoming().submitterUid == existing().submitterUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() || (
+              isSignedIn()
+              && existing().submitterUid == request.auth.uid
+              && get(/databases/$(database)/documents/quizzes/$(quizId)).data.status == 'open'
+              && get(/databases/$(database)/documents/quizzes/$(quizId)).data.predictionsClosed == false
+              && incoming().diff(existing()).affectedKeys().hasOnly(['whatsappNumber', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(quizId) && isValidId(entryId) && isAdmin();
+      }
+    }
+
+    // Legacy Organizer Profile & Private Workspace (preserved for migration & organizer profile)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /matches/{matchId} {
+        allow get: if isValidId(userId) && isValidId(matchId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+        );
+        allow create: if isValidId(userId) && isValidId(matchId)
+          && isOwner(userId)
+          && isValidMatchQuiz(incoming(), userId, matchId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(matchId)
+          && isValidMatchQuiz(incoming(), userId, matchId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() || (
+              isOwner(userId) && (
+                (existing().status == 'open' && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'opponentName', 'matchTitle', 'competition', 'venue', 'kickoffIso',
+                  'autoSyncH2', 'lastGoogleSyncAt', 'predictionsClosed', 'bonusMode', 'updatedAt'
+                ])) ||
+                (incoming().diff(existing()).affectedKeys().hasOnly([
+                  'competition', 'venue', 'kickoffIso', 'autoSyncH2', 'lastGoogleSyncAt', 'predictionsClosed', 'updatedAt'
+                ])) ||
+                (incoming().diff(existing()).affectedKeys().hasOnly(['predictionsClosed', 'updatedAt'])) ||
+                (existing().status == 'open' && incoming().status == 'finished' && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'officialWinner', 'officialArsenalScore', 'officialOpponentScore', 'officialFirstGoalscorer', 'updatedAt'
+                ])) ||
+                (incoming().diff(existing()).affectedKeys().hasOnly(['bonusMode', 'updatedAt'])) ||
+                (existing().status == 'finished' && incoming().status == 'open' && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'predictionsClosed', 'opponentName', 'matchTitle', 'competition', 'venue', 'kickoffIso',
+                  'lastGoogleSyncAt', 'officialWinner', 'officialArsenalScore', 'officialOpponentScore',
+                  'officialFirstGoalscorer', 'updatedAt'
+                ]))
+              )
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(matchId) && (isOwner(userId) || isAdmin());
+
+        match /predictions/{predictionId} {
+          allow get: if isValidId(userId) && isValidId(matchId) && isValidId(predictionId)
+            && (isOwner(userId) || isAdmin());
+          allow list: if isValidId(userId) && isValidId(matchId) && (
+            isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+          );
+          allow create: if isValidId(userId) && isValidId(matchId) && isValidId(predictionId)
+            && isOwner(userId)
+            && isValidPredictionEntry(incoming(), userId, matchId, predictionId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/matches/$(matchId))
+            && get(/databases/$(database)/documents/users/$(userId)/matches/$(matchId)).data.status == 'open'
+            && get(/databases/$(database)/documents/users/$(userId)/matches/$(matchId)).data.predictionsClosed == false;
+          allow update: if isValidId(userId) && isValidId(matchId) && isValidId(predictionId)
+            && isValidPredictionEntry(incoming(), userId, matchId, predictionId)
+            && incoming().id == existing().id
+            && incoming().ownerId == existing().ownerId
+            && incoming().matchId == existing().matchId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              isAdmin() || (
+                isOwner(userId) && (
+                  incoming().diff(existing()).affectedKeys().hasOnly(['isSpecialCustomer', 'hasExtraChecklist', 'updatedAt']) ||
+                  incoming().diff(existing()).affectedKeys().hasOnly(['hasExtraChecklist', 'updatedAt']) ||
+                  incoming().diff(existing()).affectedKeys().hasOnly([
+                    'accountName', 'whatsappNumber', 'predictedWinner',
+                    'predictedArsenalScore', 'predictedOpponentScore',
+                    'predictedGoalscorer', 'isSpecialCustomer', 'hasExtraChecklist', 'updatedAt'
+                  ])
+                )
+              )
+            );
+          allow delete: if isValidId(userId) && isValidId(matchId) && isValidId(predictionId)
+            && (isOwner(userId) || isAdmin());
+        }
+      }
+    }
+  }
+}

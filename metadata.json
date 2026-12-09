@@ -1,0 +1,6 @@
+{
+  "name": "Kuis Tebak Skor Arsenal",
+  "description": "Aplikasi input data kuis tebak skor pertandingan Arsenal, pencocokan hasil resmi pertandingan, bonus pelanggan khusus, dan tabel klasemen penebak.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

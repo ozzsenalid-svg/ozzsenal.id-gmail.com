@@ -1,0 +1,405 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated quiz organizer profile owning match workspaces.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the organizer."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the organizer."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150,
+          "description": "Verified email address of the organizer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "MatchQuiz": {
+      "title": "MatchQuiz",
+      "description": "Match configuration, Google H-2 schedule metadata, and official post-match results for the Arsenal score prediction quiz.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Match document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "opponentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Opponent club playing against Arsenal."
+        },
+        "matchTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display title of the match fixture."
+        },
+        "competition": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Competition or league name (e.g. Premier League)."
+        },
+        "venue": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Match stadium / venue."
+        },
+        "kickoffIso": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO 8601 kickoff date-time string."
+        },
+        "autoSyncH2": {
+          "type": "boolean",
+          "description": "Whether the match fixture automatically updates from Google 2 days before kickoff."
+        },
+        "lastGoogleSyncAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO timestamp of the last Google Search schedule sync."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "finished"],
+          "description": "Match quiz status: open for predictions or finished with official results."
+        },
+        "predictionsClosed": {
+          "type": "boolean",
+          "description": "Whether participant prediction submissions are stopped/closed by the owner."
+        },
+        "officialWinner": {
+          "type": "string",
+          "enum": ["", "Arsenal", "Seri", "Lawan"],
+          "description": "Official winning outcome after the match."
+        },
+        "officialArsenalScore": {
+          "type": "integer",
+          "description": "Official final goals scored by Arsenal."
+        },
+        "officialOpponentScore": {
+          "type": "integer",
+          "description": "Official final goals scored by the opponent."
+        },
+        "officialFirstGoalscorer": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Official first goalscorer for Arsenal (or Tidak Ada Gol)."
+        },
+        "bonusMode": {
+          "type": "string",
+          "enum": ["per_correct", "per_category"],
+          "description": "How the +2 special customer bonus is applied across predictions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "opponentName",
+        "matchTitle",
+        "competition",
+        "venue",
+        "kickoffIso",
+        "autoSyncH2",
+        "lastGoogleSyncAt",
+        "status",
+        "predictionsClosed",
+        "officialWinner",
+        "officialArsenalScore",
+        "officialOpponentScore",
+        "officialFirstGoalscorer",
+        "bonusMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PredictionEntry": {
+      "title": "PredictionEntry",
+      "description": "Participant prediction entry for the Arsenal match score quiz.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Prediction entry ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "matchId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent match ID."
+        },
+        "accountName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Participant account username."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s()]+$",
+          "description": "Participant WhatsApp phone number."
+        },
+        "predictedWinner": {
+          "type": "string",
+          "enum": ["Arsenal", "Seri", "Lawan"],
+          "description": "Predicted match winner."
+        },
+        "predictedArsenalScore": {
+          "type": "integer",
+          "description": "Predicted Arsenal goals."
+        },
+        "predictedOpponentScore": {
+          "type": "integer",
+          "description": "Predicted opponent goals."
+        },
+        "predictedGoalscorer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Predicted Arsenal goalscorer."
+        },
+        "isSpecialCustomer": {
+          "type": "boolean",
+          "description": "Whether the participant has the +2 bonus per prediction enabled."
+        },
+        "hasExtraChecklist": {
+          "type": "boolean",
+          "description": "Whether the participant checklist bonus (+1 extra point) is checked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "matchId",
+        "accountName",
+        "whatsappNumber",
+        "predictedWinner",
+        "predictedArsenalScore",
+        "predictedOpponentScore",
+        "predictedGoalscorer",
+        "isSpecialCustomer",
+        "hasExtraChecklist",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicPredictionEntry": {
+      "title": "PublicPredictionEntry",
+      "description": "Shared leaderboard prediction entry without WhatsApp PII so multiple devices can submit unlimited predictions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Prediction entry ID."
+        },
+        "quizId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent shared quiz ID."
+        },
+        "submitterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the submitting device/user."
+        },
+        "accountName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Participant account username."
+        },
+        "predictedWinner": {
+          "type": "string",
+          "enum": ["Arsenal", "Seri", "Lawan"],
+          "description": "Predicted match winner."
+        },
+        "predictedArsenalScore": {
+          "type": "integer",
+          "description": "Predicted Arsenal goals."
+        },
+        "predictedOpponentScore": {
+          "type": "integer",
+          "description": "Predicted opponent goals."
+        },
+        "predictedGoalscorer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Predicted Arsenal goalscorer."
+        },
+        "isSpecialCustomer": {
+          "type": "boolean",
+          "description": "Whether the +2 special customer bonus is active (admin controlled)."
+        },
+        "hasExtraChecklist": {
+          "type": "boolean",
+          "description": "Whether the +1 extra point for member is active (admin controlled)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "submitterUid",
+        "accountName",
+        "predictedWinner",
+        "predictedArsenalScore",
+        "predictedOpponentScore",
+        "predictedGoalscorer",
+        "isSpecialCustomer",
+        "hasExtraChecklist",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateContact": {
+      "title": "PrivateContact",
+      "description": "PII-isolated WhatsApp contact paired atomically with a PublicPredictionEntry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Matches PublicPredictionEntry ID."
+        },
+        "quizId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent shared quiz ID."
+        },
+        "submitterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the submitting device/user."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s()]+$",
+          "description": "Participant WhatsApp phone number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "submitterUid",
+        "whatsappNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Organizer user profile documents (PII isolated to owner/admin)."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchQuiz" },
+      "description": "Legacy private match quiz documents."
+    },
+    "/users/{userId}/matches/{matchId}/predictions/{predictionId}": {
+      "schema": { "$ref": "#/entities/PredictionEntry" },
+      "description": "Legacy private participant score quiz predictions."
+    },
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/MatchQuiz" },
+      "description": "Shared active Arsenal match quiz configuration and official results."
+    },
+    "/quizzes/{quizId}/publicEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/PublicPredictionEntry" },
+      "description": "Shared multi-device leaderboard entries without WhatsApp PII."
+    },
+    "/quizzes/{quizId}/contacts/{entryId}": {
+      "schema": { "$ref": "#/entities/PrivateContact" },
+      "description": "PII-isolated WhatsApp phone numbers accessible only to admin or the submitting user."
+    }
+  }
+}
